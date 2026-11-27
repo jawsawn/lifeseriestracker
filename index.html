@@ -227,6 +227,29 @@
             color: #ffffff;
         }
 
+        .refresh-btn {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 0.22rem 0.55rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+            white-space: nowrap;
+        }
+
+        .refresh-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
+
         /* Dense Mobile-First Grid (2 columns on phones, scaling up to 5x3 on desktop) */
         .youtuber-grid {
             display: grid;
@@ -592,6 +615,7 @@
                     <span>Factions / Teams</span>
                     <span class="spoiler-tag">Spoilers</span>
                 </label>
+                <button type="button" class="refresh-btn" id="refresh-btn" title="Check for new uploads">↻ Refresh</button>
                 <a class="wiki-link" href="https://the-life-series.fandom.com/wiki/Final_Life#Factions" target="_blank"
                     rel="noopener noreferrer">
                     Wiki ↗
@@ -657,10 +681,13 @@
         const grid = document.getElementById('youtuber-grid');
         const factionsContainer = document.getElementById('factions-container');
         const spoilerToggle = document.getElementById('spoiler-toggle');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const uploadSummary = document.getElementById('upload-summary');
         const summaryText = document.getElementById('summary-text');
 
         const cardsByName = new Map();
         const factionGrids = new Map();
+        const renderedVideoIds = new Map();
         let newUploadsCount = 0;
         let loadedCount = 0;
 
@@ -821,7 +848,9 @@
             };
         }
 
-        const CACHE_TTL_MS = 3 * 60 * 1000;
+        const CACHE_TTL_MS = 60 * 1000;
+        const GITHUB_REPO = "jawsawn/lifeseriestracker";
+        const DATA_BRANCH = "data";
 
         function getCachedFeed(channelId) {
             try {
@@ -852,7 +881,50 @@
             }
         }
 
-        async function fetchVideo(i, yt) {
+        async function fetchVideosBundle(forceRefresh = false) {
+            const bust = forceRefresh ? Date.now() : Math.floor(Date.now() / 60000);
+            const sources = [
+                async () => {
+                    const res = await fetchWithTimeout(
+                        `https://api.github.com/repos/${GITHUB_REPO}/contents/videos.json?ref=${DATA_BRANCH}&_=${bust}`,
+                        6000
+                    );
+                    if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+                    const meta = await res.json();
+                    if (!meta.content) throw new Error("No content in GitHub API response");
+                    const binary = atob(meta.content.replace(/\n/g, ""));
+                    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+                    return JSON.parse(new TextDecoder().decode(bytes));
+                },
+                async () => {
+                    const res = await fetchWithTimeout(
+                        `https://raw.githubusercontent.com/${GITHUB_REPO}/${DATA_BRANCH}/videos.json?_=${bust}`,
+                        6000
+                    );
+                    if (!res.ok) throw new Error(`GitHub Raw HTTP ${res.status}`);
+                    return await res.json();
+                }
+            ];
+
+            for (const source of sources) {
+                try {
+                    const data = await source();
+                    if (data && data.videos && typeof data.videos === "object") {
+                        return data;
+                    }
+                } catch {
+                    // Fall back to next source silently
+                }
+            }
+            return null;
+        }
+
+        async function fetchSingleChannelFallback(yt, forceRefresh = false) {
+            if (!forceRefresh) {
+                const cached = getCachedFeed(yt.channelId);
+                if (cached) return cached;
+            }
+
             const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${yt.channelId}`;
             const fetchers = [
                 async () => {
@@ -891,19 +963,19 @@
                 }
             ];
 
-            let result = getCachedFeed(yt.channelId);
-            if (!result) {
-                for (const fetcher of fetchers) {
-                    try {
-                        result = await fetcher();
-                        setCachedFeed(yt.channelId, result);
-                        break;
-                    } catch {
-                        // Try next fallback silently
-                    }
+            for (const fetcher of fetchers) {
+                try {
+                    const result = await fetcher();
+                    setCachedFeed(yt.channelId, result);
+                    return result;
+                } catch {
+                    // Try next fallback silently
                 }
             }
+            return null;
+        }
 
+        function applyVideoResult(i, yt, result) {
             const card = cardsByName.get(yt.name);
             const videoContainer = document.getElementById(`video-${i}`);
 
@@ -921,14 +993,17 @@
                         timeEl.title = publishedDate.toLocaleString();
                     }
                 }
-                renderVideoFacade(videoContainer, videoId, title, yt.name);
+                if (renderedVideoIds.get(yt.channelId) !== videoId) {
+                    renderVideoFacade(videoContainer, videoId, title, yt.name);
+                    renderedVideoIds.set(yt.channelId, videoId);
+                }
                 if (isNew) {
                     card.classList.add('new');
                     newUploadsCount++;
                 } else {
                     card.classList.remove('new');
                 }
-            } else {
+            } else if (!renderedVideoIds.has(yt.channelId)) {
                 const uploadsPlaylistId = yt.channelId.replace(/^UC/, 'UU');
                 videoContainer.innerHTML = `
                     <iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${uploadsPlaylistId}" loading="lazy" allowfullscreen></iframe>
@@ -939,9 +1014,40 @@
             updateSummary();
         }
 
-        (async () => {
-            await Promise.all(youtubers.map((yt, i) => fetchVideo(i, yt)));
-        })();
+        async function loadAllVideos(forceRefresh = false) {
+            refreshBtn.disabled = true;
+            newUploadsCount = 0;
+            loadedCount = 0;
+            summaryText.textContent = "Checking...";
+
+            const bundle = await fetchVideosBundle(forceRefresh);
+            if (bundle && bundle.updatedAt) {
+                const updatedDate = new Date(bundle.updatedAt);
+                if (!isNaN(updatedDate)) {
+                    uploadSummary.title = `Feed checked ${formatRelativeTime(updatedDate)} ago (${updatedDate.toLocaleString()})`;
+                }
+            }
+
+            await Promise.all(youtubers.map(async (yt, i) => {
+                const fromBundle = bundle?.videos?.[yt.channelId];
+                let result = null;
+                if (fromBundle && fromBundle.videoId) {
+                    result = {
+                        videoId: fromBundle.videoId,
+                        title: fromBundle.title || "",
+                        publishedDate: fromBundle.publishedDate ? new Date(fromBundle.publishedDate) : null
+                    };
+                } else {
+                    result = await fetchSingleChannelFallback(yt, forceRefresh);
+                }
+                applyVideoResult(i, yt, result);
+            }));
+
+            refreshBtn.disabled = false;
+        }
+
+        refreshBtn.addEventListener('click', () => loadAllVideos(true));
+        loadAllVideos(false);
     </script>
 </body>
 

@@ -1,0 +1,54 @@
+name: Update Latest Videos
+
+on:
+  schedule:
+    # Every 5 minutes on Fridays (UTC) for upload day
+    - cron: '*/5 * * * 5'
+    # Every 30 minutes Saturday-Thursday (UTC)
+    - cron: '*/30 * * * 0-4,6'
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/fetch-videos.mjs'
+      - '.github/workflows/update-videos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-videos
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Load previous videos.json from data branch (if any)
+        run: |
+          if git fetch origin data 2>/dev/null; then
+            git show origin/data:videos.json > /tmp/prev-videos.json 2>/dev/null || true
+          fi
+
+      - name: Fetch latest YouTube uploads
+        run: node scripts/fetch-videos.mjs --out /tmp/videos.json --prev /tmp/prev-videos.json
+
+      - name: Publish videos.json to orphan data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan data-tmp
+          git rm -rf . > /dev/null 2>&1 || true
+          cp /tmp/videos.json videos.json
+          git add videos.json
+          git commit -m "Update videos.json ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git push --force origin HEAD:data
