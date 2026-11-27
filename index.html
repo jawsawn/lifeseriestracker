@@ -23,17 +23,19 @@
     <title>Final Life Video Tracker</title>
     <style>
         :root {
-            --bg-overlay: rgba(14, 22, 17, 0.92);
-            --card-bg: rgba(14, 19, 16, 0.92);
-            --card-border: rgba(255, 255, 255, 0.12);
-            --card-hover-border: rgba(255, 255, 255, 0.28);
-            --new-accent: #2ecc71;
-            --new-bg: rgba(20, 72, 40, 0.94);
-            --new-border: rgba(46, 204, 113, 0.8);
-            --text-primary: #f5f7f6;
-            --text-secondary: #b4c2b9;
-            --radius-md: 8px;
-            --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.32);
+            --hud-bg: rgba(12, 18, 15, 0.94);
+            --hud-border: #33433b;
+            --card-old-bg: rgba(11, 14, 13, 0.93);
+            --card-old-border: #252e2a;
+            --card-new-bg: rgba(14, 38, 24, 0.95);
+            --card-new-border: #22c55e;
+            --new-accent: #4ade80;
+            --text-primary: #f3f7f4;
+            --text-muted: #8fa096;
+            --hud-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            --ui-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --bevel-dark: inset 2px 2px 0 rgba(255, 255, 255, 0.07), inset -2px -2px 0 rgba(0, 0, 0, 0.65), 0 3px 0 rgba(0, 0, 0, 0.45);
+            --bevel-new: inset 2px 2px 0 rgba(74, 222, 128, 0.3), inset -2px -2px 0 rgba(0, 0, 0, 0.65), 0 0 14px rgba(34, 197, 94, 0.24);
         }
 
         * {
@@ -43,37 +45,64 @@
         }
 
         body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: var(--ui-font);
             color: var(--text-primary);
-            background-color: #3f784c;
+            background-color: #0b110d;
             background-image:
-                radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.45)),
+                linear-gradient(150deg, rgba(16, 33, 22, 0.9), rgba(8, 12, 10, 0.96)),
                 url('background.png');
             background-repeat: no-repeat, repeat;
             background-size: cover, 64px 64px;
             min-height: 100dvh;
-            padding: 0.35rem;
+            padding: 0.4rem;
             line-height: 1.25;
         }
 
         .page-container {
             width: 100%;
             margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
         }
 
-        /* Compact Single-Bar Header */
+        /* 6-Life Final Life Spectrum Strip */
+        .life-spectrum {
+            height: 4px;
+            width: 100%;
+            border-radius: 2px;
+            background: linear-gradient(
+                90deg,
+                #15803d 0% 16.66%,
+                #22c55e 16.66% 33.33%,
+                #eab308 33.33% 50%,
+                #f97316 50% 66.66%,
+                #ef4444 66.66% 83.33%,
+                #7f1d1d 83.33% 100%
+            );
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+            flex-shrink: 0;
+        }
+
+        /* HUD Header Bar */
+        .hud-header-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            flex-shrink: 0;
+        }
+
         .site-header {
-            background: var(--bg-overlay);
-            border: 1px solid var(--card-border);
-            border-radius: var(--radius-md);
-            padding: 0.4rem 0.65rem;
-            margin-bottom: 0.4rem;
-            box-shadow: var(--shadow-card);
+            background: var(--hud-bg);
+            border: 2px solid var(--hud-border);
+            border-radius: 3px;
+            padding: 0.35rem 0.6rem;
+            box-shadow: var(--bevel-dark);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.4rem 0.75rem;
+            gap: 0.35rem 0.75rem;
         }
 
         .brand {
@@ -84,117 +113,33 @@
         }
 
         .brand-logo {
-            height: 24px;
+            height: 22px;
             width: auto;
             display: block;
             flex-shrink: 0;
         }
 
         .brand-title {
-            font-size: clamp(0.88rem, 2.2vw, 1.15rem);
+            font-family: var(--hud-font);
+            font-size: clamp(0.82rem, 2vw, 1.02rem);
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
             color: #ffffff;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .season-badge {
-            background: linear-gradient(135deg, #c0392b, #8e1b10);
-            color: #fff;
-            font-size: 0.65rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 0.15rem 0.45rem;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            flex-shrink: 0;
-        }
-
-        .header-controls {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-        }
-
-        /* Spoiler Checkbox Toggle */
-        .spoiler-toggle-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            padding: 0.22rem 0.55rem;
-            border-radius: 999px;
-            cursor: pointer;
-            user-select: none;
-            font-size: 0.76rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            transition: background 0.15s, border-color 0.15s;
-        }
-
-        .spoiler-toggle-label:hover {
-            background: rgba(255, 255, 255, 0.14);
-            border-color: rgba(255, 255, 255, 0.28);
-        }
-
-        .spoiler-toggle-label input[type="checkbox"] {
-            appearance: none;
-            -webkit-appearance: none;
-            width: 1.75rem;
-            height: 0.95rem;
-            background: rgba(255, 255, 255, 0.22);
-            border-radius: 999px;
-            position: relative;
-            cursor: pointer;
-            outline: none;
-            transition: background 0.2s ease;
-            flex-shrink: 0;
-        }
-
-        .spoiler-toggle-label input[type="checkbox"]::after {
-            content: "";
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: calc(0.95rem - 4px);
-            height: calc(0.95rem - 4px);
-            background: #ffffff;
-            border-radius: 50%;
-            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .spoiler-toggle-label input[type="checkbox"]:checked {
-            background: #e74c3c;
-        }
-
-        .spoiler-toggle-label input[type="checkbox"]:checked::after {
-            transform: translateX(0.8rem);
-        }
-
-        .spoiler-tag {
-            font-size: 0.6rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            padding: 0.08rem 0.35rem;
-            border-radius: 999px;
-            background: rgba(231, 76, 60, 0.24);
-            color: #ff9487;
-            border: 1px solid rgba(231, 76, 60, 0.4);
-            font-weight: 700;
-        }
-
         .status-pill {
-            font-size: 0.74rem;
-            color: var(--text-secondary);
-            background: rgba(0, 0, 0, 0.35);
-            padding: 0.22rem 0.55rem;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: var(--hud-font);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #86efac;
+            background: rgba(20, 83, 45, 0.72);
+            padding: 0.16rem 0.5rem;
+            border-radius: 2px;
+            border: 1px solid #22c55e;
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
@@ -208,49 +153,139 @@
             background: var(--new-accent);
             box-shadow: 0 0 6px var(--new-accent);
             display: inline-block;
+            animation: pulseDot 1.8s ease-in-out infinite;
         }
 
-        .wiki-link {
-            font-size: 0.74rem;
-            color: #9cd6ff;
-            text-decoration: none;
-            padding: 0.22rem 0.55rem;
-            border-radius: 999px;
-            background: rgba(156, 214, 255, 0.1);
-            border: 1px solid rgba(156, 214, 255, 0.22);
-            transition: background 0.15s, color 0.15s;
-            white-space: nowrap;
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
         }
 
-        .wiki-link:hover {
-            background: rgba(156, 214, 255, 0.22);
+        .header-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        /* HUD Checkbox & Action Buttons */
+        .spoiler-toggle-label {
+            font-family: var(--hud-font);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid #3c4d44;
+            padding: 0.18rem 0.5rem;
+            border-radius: 2px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #d1ddd6;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .spoiler-toggle-label:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #647c70;
             color: #ffffff;
         }
 
-        .refresh-btn {
-            font-size: 0.74rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            padding: 0.22rem 0.55rem;
-            border-radius: 999px;
+        .spoiler-toggle-label:has(input:checked) {
+            background: rgba(127, 29, 29, 0.75);
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .spoiler-toggle-label input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 13px;
+            height: 13px;
+            border: 1px solid #6b7f74;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 2px;
+            position: relative;
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+            flex-shrink: 0;
+        }
+
+        .spoiler-toggle-label input[type="checkbox"]:checked {
+            background: #ef4444;
+            border-color: #fca5a5;
+        }
+
+        .spoiler-toggle-label input[type="checkbox"]:checked::after {
+            content: "×";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .spoiler-tag {
+            font-size: 0.6rem;
+            padding: 0.05rem 0.3rem;
+            border-radius: 2px;
+            background: rgba(239, 68, 68, 0.22);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+        }
+
+        .hud-btn {
+            font-family: var(--hud-font);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #d1ddd6;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid #3c4d44;
+            padding: 0.18rem 0.5rem;
+            border-radius: 2px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
             white-space: nowrap;
         }
 
-        .refresh-btn:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.15);
-            border-color: rgba(255, 255, 255, 0.28);
+        .hud-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #647c70;
+            color: #ffffff;
         }
 
-        .refresh-btn:disabled {
-            opacity: 0.55;
+        .hud-btn:disabled {
+            opacity: 0.5;
             cursor: wait;
         }
 
-        /* Dense Mobile-First Grid (2 columns on phones, scaling up to 5x3 on desktop) */
+        .wiki-link {
+            color: #93c5fd;
+            border-color: rgba(147, 197, 253, 0.32);
+            background: rgba(30, 58, 138, 0.25);
+        }
+
+        .wiki-link:hover {
+            background: rgba(30, 58, 138, 0.5);
+            border-color: #93c5fd;
+            color: #ffffff;
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Dense Mobile-First Grid (2 columns on phones) */
         .youtuber-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -270,27 +305,6 @@
             }
         }
 
-        /* Desktop: Fit all 15 cards (5 columns x 3 rows) cleanly inside 100dvh */
-        @media (min-width: 1024px) {
-            body {
-                padding: 0.45rem 0.75rem;
-                overflow-x: hidden;
-            }
-
-            .page-container {
-                max-width: min(98vw, calc(((100dvh - 54px) / 3 - 30px) * (16 / 9) * 5 + 36px));
-            }
-
-            .page-container.factions-mode {
-                max-width: min(98vw, calc(((100dvh - 54px) / 3 - 52px) * (16 / 9) * 6 + 60px));
-            }
-
-            .youtuber-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
-                gap: 0.5rem;
-            }
-        }
-
         /* Factions / Teams Container (Spoiler View) */
         .factions-container {
             display: none;
@@ -307,16 +321,17 @@
         }
 
         .faction-section {
-            background: rgba(10, 16, 12, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-top: 3px solid var(--faction-color, #2ecc71);
-            border-radius: var(--radius-md);
-            padding: 0.4rem;
-            box-shadow: var(--shadow-card);
+            background: rgba(10, 15, 12, 0.9);
+            border: 2px solid #2b3831;
+            border-top: 3px solid var(--faction-color, #22c55e);
+            border-radius: 3px;
+            padding: 0.35rem;
+            box-shadow: var(--bevel-dark);
             display: flex;
             flex-direction: column;
-            gap: 0.35rem;
+            gap: 0.3rem;
             min-width: 0;
+            min-height: 0;
         }
 
         .faction-header {
@@ -325,27 +340,31 @@
             justify-content: space-between;
             gap: 0.4rem;
             padding: 0 0.15rem;
+            flex-shrink: 0;
         }
 
         .faction-title-group {
             display: flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.35rem;
             min-width: 0;
         }
 
         .faction-dot {
             width: 8px;
             height: 8px;
-            border-radius: 50%;
-            background: var(--faction-color, #2ecc71);
-            box-shadow: 0 0 8px var(--faction-color, #2ecc71);
+            border-radius: 1px;
+            background: var(--faction-color, #22c55e);
+            box-shadow: 0 0 6px var(--faction-color, #22c55e);
             flex-shrink: 0;
         }
 
         .faction-title {
-            font-size: 0.82rem;
-            font-weight: 700;
+            font-family: var(--hud-font);
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
             color: #ffffff;
             white-space: nowrap;
             overflow: hidden;
@@ -353,16 +372,17 @@
         }
 
         .faction-count {
-            font-size: 0.65rem;
-            color: var(--text-secondary);
-            background: rgba(255, 255, 255, 0.08);
-            padding: 0.1rem 0.4rem;
-            border-radius: 999px;
-            font-weight: 600;
+            font-family: var(--hud-font);
+            font-size: 0.64rem;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.05rem 0.35rem;
+            border-radius: 2px;
+            font-weight: 700;
             flex-shrink: 0;
         }
 
-        /* Faction internal grid on mobile: dense 2-col */
         .faction-section .youtuber-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.35rem;
@@ -374,47 +394,68 @@
             }
         }
 
-        /* Desktop Factions Bento Grid: 6-col layout across 3 compact rows */
-        @media (min-width: 1024px) {
-            .factions-container {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
-                gap: 0.45rem;
-            }
-
-            .faction-section[data-cols="4"] {
-                grid-column: span 4;
-            }
-
-            .faction-section[data-cols="3"] {
-                grid-column: span 3;
-            }
-
-            .faction-section[data-cols="2"] {
-                grid-column: span 2;
-            }
-        }
-
-        /* Individual YouTuber Card (Compact & High-Density) */
+        /* Individual HUD Card — Darker when older/unuploaded, Vibrant Emerald when NEW */
         .youtuber-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 6px;
+            background: var(--card-old-bg);
+            border: 2px solid var(--card-old-border);
+            border-radius: 3px;
             padding: 0.3rem;
             display: flex;
             flex-direction: column;
             gap: 0.25rem;
-            box-shadow: var(--shadow-card);
-            transition: border-color 0.15s ease;
+            box-shadow: var(--bevel-dark);
+            transition: border-color 0.15s ease, background 0.2s ease, opacity 0.15s ease;
             min-width: 0;
+            min-height: 0;
         }
 
         .youtuber-card:hover {
-            border-color: var(--card-hover-border);
+            border-color: #4f6359;
         }
 
+        /* Darker muted styling for unuploaded / older (>24h) channels */
+        .youtuber-card:not(.new) .creator-name {
+            color: #93a39a;
+        }
+
+        .youtuber-card:not(.new) .mc-avatar {
+            filter: brightness(0.75) saturate(0.7);
+            transition: filter 0.15s ease;
+        }
+
+        .youtuber-card:not(.new) .yt-facade-thumb {
+            filter: brightness(0.52) saturate(0.6);
+        }
+
+        .youtuber-card:not(.new) .video-caption {
+            color: #6f7f76;
+        }
+
+        .youtuber-card:not(.new):hover .creator-name {
+            color: #e5efe9;
+        }
+
+        .youtuber-card:not(.new):hover .mc-avatar {
+            filter: brightness(1) saturate(1);
+        }
+
+        .youtuber-card:not(.new):hover .yt-facade-thumb {
+            filter: brightness(0.95) saturate(0.95);
+        }
+
+        .youtuber-card:not(.new):hover .video-caption {
+            color: #c2d1c8;
+        }
+
+        /* High-Contrast NEW Upload (<24h) Card */
         .youtuber-card.new {
-            background: var(--new-bg);
-            border-color: var(--new-border);
+            background: var(--card-new-bg);
+            border-color: var(--card-new-border);
+            box-shadow: var(--bevel-new);
+        }
+
+        .youtuber-card.new:hover {
+            border-color: #4ade80;
         }
 
         .card-header {
@@ -423,6 +464,7 @@
             justify-content: space-between;
             gap: 0.25rem;
             min-width: 0;
+            flex-shrink: 0;
         }
 
         .creator-info {
@@ -441,48 +483,66 @@
         .mc-avatar {
             width: 16px;
             height: 16px;
-            border-radius: 3px;
+            border-radius: 2px;
             image-rendering: pixelated;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.08);
             flex-shrink: 0;
         }
 
         .creator-name {
-            font-size: 0.76rem;
+            font-family: var(--hud-font);
+            font-size: 0.74rem;
             font-weight: 700;
             color: #ffffff;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            transition: color 0.15s ease;
         }
 
         .card-badges {
             display: flex;
             align-items: center;
-            gap: 0.2rem;
+            gap: 0.22rem;
             flex-shrink: 0;
         }
 
-        .time-badge {
-            font-size: 0.62rem;
-            color: var(--text-secondary);
-            background: rgba(0, 0, 0, 0.35);
-            padding: 0.08rem 0.3rem;
-            border-radius: 4px;
-            font-weight: 500;
-            white-space: nowrap;
+        .new-dot {
+            display: none;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--new-accent);
+            box-shadow: 0 0 6px var(--new-accent);
+            animation: pulseDot 1.8s ease-in-out infinite;
         }
 
         .new-badge {
             display: none;
-            font-size: 0.58rem;
-            font-weight: 800;
+            font-family: var(--hud-font);
+            font-size: 0.56rem;
+            font-weight: 900;
             text-transform: uppercase;
-            letter-spacing: 0.03em;
-            background: #2ecc71;
-            color: #062310;
-            padding: 0.08rem 0.28rem;
-            border-radius: 4px;
+            letter-spacing: 0.04em;
+            background: #22c55e;
+            color: #052e16;
+            padding: 0.06rem 0.26rem;
+            border-radius: 2px;
+        }
+
+        .time-badge {
+            font-family: var(--hud-font);
+            font-size: 0.62rem;
+            color: #7c8d84;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.06rem 0.28rem;
+            border-radius: 2px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .youtuber-card.new .new-dot {
+            display: inline-block;
         }
 
         .youtuber-card.new .new-badge {
@@ -490,17 +550,18 @@
         }
 
         .youtuber-card.new .time-badge {
-            color: #d4f8e2;
-            background: rgba(0, 0, 0, 0.42);
+            color: #bbf7d0;
+            background: rgba(0, 0, 0, 0.55);
         }
 
-        /* 16:9 Responsive Video Wrapper & Lite YouTube Facade */
+        /* Video Container & Unobstructed Lite Facade */
         .video-wrapper {
             position: relative;
             width: 100%;
             aspect-ratio: 16 / 9;
-            background: #0d120f;
-            border-radius: 4px;
+            background: #070a08;
+            border: 1px solid rgba(0, 0, 0, 0.85);
+            border-radius: 2px;
             overflow: hidden;
         }
 
@@ -522,8 +583,6 @@
             background: #000;
             border: 0;
             padding: 0;
-            text-align: left;
-            color: #fff;
         }
 
         .yt-facade-thumb {
@@ -531,30 +590,11 @@
             height: 100%;
             object-fit: cover;
             display: block;
-            transition: transform 0.2s ease, opacity 0.2s ease;
-            opacity: 0.92;
+            transition: transform 0.2s ease, filter 0.2s ease;
         }
 
         .yt-facade:hover .yt-facade-thumb {
-            transform: scale(1.02);
-            opacity: 1;
-        }
-
-        .yt-facade-title {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 0.35rem 0.45rem 0.9rem;
-            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.4) 65%, transparent 100%);
-            font-size: 0.7rem;
-            font-weight: 500;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            pointer-events: none;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+            transform: scale(1.03);
         }
 
         .yt-play-btn {
@@ -562,26 +602,45 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 48px;
-            height: 34px;
-            background-color: rgba(33, 33, 33, 0.82);
-            border-radius: 8px;
+            width: 44px;
+            height: 30px;
+            background-color: rgba(18, 18, 18, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.15s ease, transform 0.15s ease;
+            transition: background-color 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
             pointer-events: none;
         }
 
+        .youtuber-card:not(.new) .yt-play-btn {
+            opacity: 0.65;
+        }
+
         .yt-facade:hover .yt-play-btn {
-            background-color: #ff0000;
-            transform: translate(-50%, -50%) scale(1.06);
+            background-color: #dc2626;
+            border-color: rgba(255, 255, 255, 0.45);
+            transform: translate(-50%, -50%) scale(1.08);
+            opacity: 1;
         }
 
         .yt-play-btn svg {
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
             fill: #ffffff;
+        }
+
+        .video-caption {
+            font-size: 0.68rem;
+            color: #d1e3d8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0.05rem 0.1rem 0;
+            min-height: 1.15em;
+            flex-shrink: 0;
+            transition: color 0.15s ease;
         }
 
         .loading-state {
@@ -590,38 +649,109 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.72rem;
-            color: var(--text-secondary);
-            background: #131b16;
+            font-family: var(--hud-font);
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            background: #0d1310;
+        }
+
+        /* Desktop: True 100dvh Single-Screen Lock (Zero Scroll, Zero Dead Space) */
+        @media (min-width: 1024px) {
+            body {
+                height: 100dvh;
+                overflow: hidden;
+                padding: 0.45rem 0.65rem;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .page-container {
+                flex: 1;
+                min-height: 0;
+                max-width: 1920px;
+            }
+
+            main {
+                flex: 1;
+                min-height: 0;
+            }
+
+            .youtuber-grid {
+                flex: 1;
+                min-height: 0;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-rows: repeat(3, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+
+            .youtuber-card {
+                height: 100%;
+                padding: 0.35rem;
+            }
+
+            .video-wrapper {
+                flex: 1;
+                min-height: 0;
+                aspect-ratio: auto;
+            }
+
+            .factions-container.active {
+                flex: 1;
+                min-height: 0;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-rows: repeat(3, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+
+            .faction-section[data-cols="4"] {
+                grid-column: span 4;
+            }
+
+            .faction-section[data-cols="3"] {
+                grid-column: span 3;
+            }
+
+            .faction-section[data-cols="2"] {
+                grid-column: span 2;
+            }
+
+            .faction-section .youtuber-grid {
+                flex: 1;
+                min-height: 0;
+                grid-template-rows: minmax(0, 1fr);
+                gap: 0.35rem;
+            }
         }
     </style>
 </head>
 
 <body>
     <div class="page-container" id="page-container">
-        <header class="site-header">
-            <div class="brand">
-                <img class="brand-logo" src="logo.png" alt="Final Life" />
-                <h1 class="brand-title">Life Series Tracker</h1>
-                <span class="season-badge">Final Life</span>
-                <div class="status-pill" id="upload-summary">
-                    <span class="status-dot"></span>
-                    <span id="summary-text">Loading...</span>
+        <div class="hud-header-wrap">
+            <div class="life-spectrum" aria-hidden="true"></div>
+            <header class="site-header">
+                <div class="brand">
+                    <img class="brand-logo" src="logo.png" alt="Final Life" />
+                    <h1 class="brand-title">Final Life // Tracker</h1>
+                    <div class="status-pill" id="upload-summary">
+                        <span class="status-dot"></span>
+                        <span id="summary-text">SYNCING...</span>
+                    </div>
                 </div>
-            </div>
-            <div class="header-controls">
-                <label class="spoiler-toggle-label" for="spoiler-toggle">
-                    <input type="checkbox" id="spoiler-toggle" />
-                    <span>Factions / Teams</span>
-                    <span class="spoiler-tag">Spoilers</span>
-                </label>
-                <button type="button" class="refresh-btn" id="refresh-btn" title="Check for new uploads">↻ Refresh</button>
-                <a class="wiki-link" href="https://the-life-series.fandom.com/wiki/Final_Life#Factions" target="_blank"
-                    rel="noopener noreferrer">
-                    Wiki ↗
-                </a>
-            </div>
-        </header>
+                <div class="header-controls">
+                    <label class="spoiler-toggle-label" for="spoiler-toggle">
+                        <input type="checkbox" id="spoiler-toggle" />
+                        <span>Factions</span>
+                        <span class="spoiler-tag">Spoilers</span>
+                    </label>
+                    <button type="button" class="hud-btn" id="refresh-btn" title="Check for new uploads">[↻] Sync</button>
+                    <a class="hud-btn wiki-link" href="https://the-life-series.fandom.com/wiki/Final_Life#Factions" target="_blank"
+                        rel="noopener noreferrer">
+                        Wiki ↗
+                    </a>
+                </div>
+            </header>
+        </div>
 
         <main>
             <div class="youtuber-grid" id="youtuber-grid"></div>
@@ -652,27 +782,27 @@
         const factions = [
             {
                 name: "Bicep Boys",
-                color: "#e67e22",
+                color: "#f97316",
                 members: ["BdoubleO100", "Bigbst4tz2", "SmallishBeans", "Solidarity"]
             },
             {
                 name: "Team Aura",
-                color: "#1abc9c",
+                color: "#14b8a6",
                 members: ["GeminiTay", "Smajor1995"]
             },
             {
                 name: '"Chill" Guys',
-                color: "#3498db",
+                color: "#3b82f6",
                 members: ["GoodTimesWithScar", "Grian", "MumboJumbo"]
             },
             {
                 name: "Horse Girls",
-                color: "#9b59b6",
+                color: "#a855f7",
                 members: ["InTheLittleWood", "PearlescentMoon", "ZombieCleo"]
             },
             {
                 name: "Unaligned",
-                color: "#95a5a6",
+                color: "#94a3b8",
                 members: ["ImpulseSV", "Rendog", "Skizzleman"]
             }
         ];
@@ -702,13 +832,15 @@
                         <h3 class="creator-name">${yt.name}</h3>
                     </a>
                     <div class="card-badges">
+                        <span class="new-dot" aria-hidden="true"></span>
                         <span class="new-badge">New</span>
                         <span class="time-badge" id="time-${i}"></span>
                     </div>
                 </div>
                 <div class="video-wrapper" id="video-${i}">
-                    <div class="loading-state">Loading...</div>
+                    <div class="loading-state">LOADING...</div>
                 </div>
+                <div class="video-caption" id="caption-${i}" title=""></div>
             `;
             cardsByName.set(yt.name, card);
             grid.appendChild(card);
@@ -785,13 +917,13 @@
             if (loadedCount < youtubers.length) {
                 summaryText.textContent = `${loadedCount}/${youtubers.length}`;
             } else if (newUploadsCount > 0) {
-                summaryText.textContent = `${newUploadsCount} new (24h)`;
+                summaryText.textContent = `${newUploadsCount}/${youtubers.length} NEW`;
             } else {
-                summaryText.textContent = `${youtubers.length} loaded`;
+                summaryText.textContent = `${youtubers.length} LOADED`;
             }
         }
 
-        // Render a lightweight thumbnail facade; only create the heavy YouTube iframe when clicked
+        // Lightweight click-to-play YouTube facade with unobstructed thumbnail
         function renderVideoFacade(container, videoId, title, creatorName) {
             container.innerHTML = "";
             const btn = document.createElement("button");
@@ -805,16 +937,11 @@
             img.alt = title || creatorName;
             img.loading = "lazy";
 
-            const titleOverlay = document.createElement("div");
-            titleOverlay.className = "yt-facade-title";
-            titleOverlay.textContent = title || `${creatorName} - Latest Upload`;
-
             const playBtn = document.createElement("div");
             playBtn.className = "yt-play-btn";
             playBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>`;
 
             btn.appendChild(img);
-            btn.appendChild(titleOverlay);
             btn.appendChild(playBtn);
 
             btn.addEventListener("click", () => {
@@ -978,6 +1105,7 @@
         function applyVideoResult(i, yt, result) {
             const card = cardsByName.get(yt.name);
             const videoContainer = document.getElementById(`video-${i}`);
+            const captionEl = document.getElementById(`caption-${i}`);
 
             if (result && result.videoId) {
                 const { videoId, publishedDate, title } = result;
@@ -992,6 +1120,10 @@
                         timeEl.textContent = formatRelativeTime(publishedDate);
                         timeEl.title = publishedDate.toLocaleString();
                     }
+                }
+                if (captionEl) {
+                    captionEl.textContent = title || `${yt.name} - Latest Upload`;
+                    captionEl.title = title || "";
                 }
                 if (renderedVideoIds.get(yt.channelId) !== videoId) {
                     renderVideoFacade(videoContainer, videoId, title, yt.name);
@@ -1018,7 +1150,7 @@
             refreshBtn.disabled = true;
             newUploadsCount = 0;
             loadedCount = 0;
-            summaryText.textContent = "Checking...";
+            summaryText.textContent = "SYNCING...";
 
             const bundle = await fetchVideosBundle(forceRefresh);
             if (bundle && bundle.updatedAt) {
